@@ -76,11 +76,18 @@ const player={
     hp:100
 };
 
-const enemy={
-    x:5,
-    y:5,
-    hp:3
-};
+const enemies = [];
+
+function spawnEnemy(){
+
+    enemies.push({
+        x:1 + Math.random()*6,
+        y:1 + Math.random()*6,
+        hp:3
+    });
+
+setInterval(spawnEnemy,10000);
+}
 
 let weapon = 0;
 
@@ -216,22 +223,26 @@ for(let i=bullets.length-1;i>=0;i--){
         continue;
     }
 
-    if(!enemy.dead){
+    for(let e=enemies.length-1;e>=0;e--){
 
-        const dx=b.x-enemy.x;
-        const dy=b.y-enemy.y;
+    const enemy=enemies[e];
 
-        if(Math.hypot(dx,dy)<0.4){
+    const dx=b.x-enemy.x;
+    const dy=b.y-enemy.y;
 
-            enemy.hp-=b.damage;
+    if(Math.hypot(dx,dy)<0.4){
 
-            bullets.splice(i,1);
+        enemy.hp-=b.damage;
 
-            if(enemy.hp<=0){
-                enemy.dead=true;
-            }
+        bullets.splice(i,1);
+
+        if(enemy.hp<=0){
+            enemies.splice(e,1);
         }
+
+        break;
     }
+}
 }
 }
 
@@ -326,14 +337,15 @@ for(const b of bullets){
         const size=
             600/dist;
 
-ctx.fillStyle="cyan";
+ctx.fillStyle = b.color;
+
 
         ctx.beginPath();
 
         ctx.arc(
     screenX,
     canvas.height/2,
-    50,
+    b.size,
     0,
     Math.PI*2
 );
@@ -343,41 +355,45 @@ ctx.fillStyle="cyan";
 
     }
 
-    if(!enemy.dead){
+   for(const enemy of enemies){
 
-        const dx=enemy.x-player.x;
-        const dy=enemy.y-player.y;
+    const dx=enemy.x-player.x;
+    const dy=enemy.y-player.y;
 
-        const dist=Math.hypot(dx,dy);
+    const dist=Math.hypot(dx,dy);
 
-        let angle=
-            Math.atan2(dy,dx)-player.angle;
+    let angle=
+        Math.atan2(dy,dx)-player.angle;
 
-        angle=Math.atan2(
-            Math.sin(angle),
-            Math.cos(angle)
+    angle=Math.atan2(
+        Math.sin(angle),
+        Math.cos(angle)
+    );
+
+    if(Math.abs(angle)<fov/2){
+
+        const screenX=
+            (angle+fov/2)/
+            fov*
+            canvas.width;
+
+        const size=
+            500/dist;
+
+        ctx.fillStyle="red";
+
+        ctx.fillRect(
+            screenX-size/2,
+            canvas.height/2-size/2,
+            size,
+            size
         );
-
-        if(Math.abs(angle)<fov/2){
-
-            const screenX=
-                (angle+fov/2)/
-                fov*
-                canvas.width;
-
-            const size=
-                500/dist;
-
-            ctx.fillStyle="red";
-
-            ctx.fillRect(
-                screenX-size/2,
-                canvas.height/2-size/2,
-                size,
-                size
-            );
-        }
     }
+}
+}
+
+for(let i=0;i<3;i++){
+    spawnEnemy();
 }
 
 function loop(){
