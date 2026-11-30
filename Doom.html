@@ -29,11 +29,19 @@ canvas{
     font-size:30px;
     pointer-events:none;
 }
+#weapon{
+    position:absolute;
+    top:40px;
+    left:10px;
+    color:white;
+    font-size:30px;
+}
 </style>
 </head>
 <body>
 
 <div id="ui">Vida: <span id="hp">100</span></div>
+<div id="weapon">🔫</div>
 <div id="crosshair">+</div>
 
 <canvas id="game"></canvas>
@@ -74,10 +82,45 @@ const enemy={
     hp:3
 };
 
+let weapon = 0;
+
+const weapons = [
+    {
+        emoji:"🔫",
+        color:"yellow",
+        speed:0.25,
+        damage:1,
+        size:6
+    },
+    {
+        emoji:"🟢",
+        color:"lime",
+        speed:0.18,
+        damage:2,
+        size:10
+    },
+    {
+        emoji:"🔥",
+        color:"orange",
+        speed:0.12,
+        damage:3,
+        size:14
+    }
+];
+
+const bullets = [];
+
+
 const keys={};
 
 document.addEventListener("keydown",e=>{
+
     keys[e.key.toLowerCase()] = true;
+
+    if(e.key === "1") weapon = 0;
+    if(e.key === "2") weapon = 1;
+    if(e.key === "3") weapon = 2;
+
 });
 
 document.addEventListener("keyup",e=>{
@@ -114,29 +157,18 @@ function wall(x,y){
 
 function shoot(){
 
-    const dx=enemy.x-player.x;
-    const dy=enemy.y-player.y;
+    const gun = weapons[weapon];
 
-    const dist=Math.hypot(dx,dy);
+    bullets.push({
+        x:player.x,
+        y:player.y,
+        vx:Math.cos(player.angle)*gun.speed,
+        vy:Math.sin(player.angle)*gun.speed,
+        damage:gun.damage,
+        color:gun.color,
+        size:gun.size
+    });
 
-    const ang=Math.atan2(dy,dx)-player.angle;
-
-    if(
-        Math.abs(
-            Math.atan2(
-                Math.sin(ang),
-                Math.cos(ang)
-            )
-        )<0.12
-        && dist<8
-        && enemy.hp>0
-    ){
-        enemy.hp--;
-
-        if(enemy.hp<=0){
-            enemy.dead=true;
-        }
-    }
 }
 
 function update(){
@@ -171,6 +203,36 @@ function update(){
 
     if(!wall(nx,player.y)) player.x=nx;
     if(!wall(player.x,ny)) player.y=ny;
+
+for(let i=bullets.length-1;i>=0;i--){
+
+    const b = bullets[i];
+
+    b.x += b.vx;
+    b.y += b.vy;
+
+    if(wall(b.x,b.y)){
+        bullets.splice(i,1);
+        continue;
+    }
+
+    if(!enemy.dead){
+
+        const dx=b.x-enemy.x;
+        const dy=b.y-enemy.y;
+
+        if(Math.hypot(dx,dy)<0.4){
+
+            enemy.hp-=b.damage;
+
+            bullets.splice(i,1);
+
+            if(enemy.hp<=0){
+                enemy.dead=true;
+            }
+        }
+    }
+}
 }
 
 function render(){
@@ -237,6 +299,48 @@ function render(){
 
             dist+=0.03;
         }
+}
+for(const b of bullets){
+
+    const dx=b.x-player.x;
+    const dy=b.y-player.y;
+
+    const dist=Math.hypot(dx,dy);
+
+    let angle=
+        Math.atan2(dy,dx)
+        -player.angle;
+
+    angle=Math.atan2(
+        Math.sin(angle),
+        Math.cos(angle)
+    );
+
+    if(Math.abs(angle)<fov/2){
+
+        const screenX=
+            (angle+fov/2)
+            /fov
+            *canvas.width;
+
+        const size=
+            600/dist;
+
+ctx.fillStyle="cyan";
+
+        ctx.beginPath();
+
+        ctx.arc(
+    screenX,
+    canvas.height/2,
+    50,
+    0,
+    Math.PI*2
+);
+
+        ctx.fill();
+    }
+
     }
 
     if(!enemy.dead){
@@ -282,6 +386,9 @@ function loop(){
 
     document.getElementById("hp")
         .textContent=player.hp;
+
+    document.getElementById("weapon")
+        .textContent=weapons[weapon].emoji;
 
     requestAnimationFrame(loop);
 }
